@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPSTL Training Certificate Verification System Redesign</title>
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS v3 CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Outfit) -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            300: '#fca5a5',
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        },
+                        charcoal: {
+                            50: '#f9fafb',
+                            100: '#f3f4f6',
+                            200: '#e5e7eb',
+                            700: '#374151',
+                            800: '#1f2937',
+                            900: '#111827',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+        }
+        /* Custom scrollbar for premium feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-height-screen text-charcoal-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Custom SVG Icons (Lucide-inspired)
+        const ShieldCheckIcon = ({ className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+        );
+
+        const UserIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+        );
+
+        const LockIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+        );
+
+        const ArrowLeftIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+        );
+
+        const LogOutIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+            </svg>
+        );
+
+        const FileTextIcon = ({ className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+        );
+
+        const CheckCircleIcon = ({ className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        );
+
+        const ExclamationTriangleIcon = ({ className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+            </svg>
+        );
+
+        const EyeIcon = ({ className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        );
+
+        const PlusIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+        );
+
+        const TableIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 5.25h16.5m-16.5 4.5h16.5m-16.5 4.5h16.5m-16.5 4.5h16.5" />
+            </svg>
+        );
+
+        const ChartPieIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
+            </svg>
+        );
+
+        const UsersIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+        );
+
+        const DocumentDuplicateIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 8.25V6a2.25 2.25 0 00-2.25-2.25H6A2.25 2.25 0 003.75 6v8.25A2.25 2.25 0 006 16.5h2.25m8.25-8.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-7.5A2.25 2.25 0 018.25 18v-1.5m8.25-8.25h-6A2.25 2.25 0 008.25 10.5v6" />
+            </svg>
+        );
+
+        const ListBulletIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            </svg>
+        );
+
+        const CalendarIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z" />
+            </svg>
+        );
+
+        const ShieldIcon = ({ className = "w-5 h-5" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className={className}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0110.5 18c-.66 0-1.285-.17-1.832-.472a3.745 3.745 0 01-1.043-3.296 3.745 3.745 0 01-3.296-1.043A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.745 3.745 0 013.296-1.043A3.745 3.745 0 0113.5 6c.66 0 1.285.17 1.832.472a3.745 3.745 0 011.043 3.296 3.745 3.745 0 013.296 1.043A3.745 3.745 0 0121 12z" />
+            </svg>
+        );
+
+        // Mock databases
+        const initialTrainees = [
+            { id: 1, name: "K.D. Perera", nic: "199428302194", company: "CPSTL Transport", phone: "+94 77 123 4567", status: "Active" },
+            { id: 2, name: "M.S. Cooray", nic: "198839201948", company: "Lanka Fuel Ltd", phone: "+94 71 987 6543", status: "Active" },
+            { id: 3, name: "A.R. Rahman", nic: "199104820194", company: "CPSTL Bowser Operations", phone: "+94 75 456 7890", status: "Active" },
+            { id: 4, name: "J.A. Silva", nic: "199628394019", company: "Independent Bowser Carrier", phone: "+94 72 345 6789", status: "Inactive" }
+        ];
+
+        const initialCertificates = [
+            { id: 1, certNo: "CPSTL-2026-0001", trainee: "K.D. Perera", program: "Bowser Crew Fire & Safety Training", issueDate: "2026-01-15", expiryDate: "2027-01-15", status: "Valid" },
+            { id: 2, certNo: "CPSTL-2026-0002", trainee: "M.S. Cooray", program: "Bowser Crew Fire & Safety Training", issueDate: "2026-02-10", expiryDate: "2027-02-10", status: "Valid" },
+            { id: 3, certNo: "CPSTL-2026-0003", trainee: "A.R. Rahman", program: "Bowser Crew Fire & Safety Training", issueDate: "2025-03-01", expiryDate: "2026-03-01", status: "Expired" },
+            { id: 4, certNo: "CPSTL-2026-0004", trainee: "J.A. Silva", program: "Bowser Crew Fire & Safety Training", issueDate: "2026-01-05", expiryDate: "2027-01-05", status: "Revoked" }
+        ];
+
+        const initialAuditLogs = [
+            { id: 1, user: "admin", action: "Login", details: "Administrator logged in successfully", timestamp: "2026-06-15 15:05" },
+            { id: 2, user: "admin", action: "Issue Cert", details: "Issued certificate CPSTL-2026-0001 to K.D. Perera", timestamp: "2026-06-15 15:10" },
+            { id: 3, user: "admin", action: "Revoke Cert", details: "Revoked certificate CPSTL-2026-0004 belonging to J.A. Silva", timestamp: "2026-06-15 15:15" }
+        ];
+
+        const initialVerificationLogs = [
+            { id: 1, ipAddress: "192.168.1.104", certNo: "CPSTL-2026-0001", status: "Valid", date: "2026-06-15 15:24" },
+            { id: 2, ipAddress: "124.43.12.87", certNo: "CPSTL-2026-0003", status: "Expired", date: "2026-06-15 15:22" },
+            { id: 3, ipAddress: "192.168.1.201", certNo: "CPSTL-2026-9999", status: "Invalid", date: "2026-06-15 15:20" }
+        ];
+
+        function App() {
+            const [currentView, setCurrentView] = useState("public"); // "login" | "public" | "dashboard"
+            const [dashboardTab, setDashboardTab] = useState("dashboard"); // "dashboard" | "trainees" | "certificates" | "vlogs" | "alogs" | "admins"
+            
+            // Search State for Verification
+            const [certNumberInput, setCertNumberInput] = useState("");
+            const [verificationResult, setVerificationResult] = useState(null);
+
+            // Create States for Database Tables
+            const [trainees, setTrainees] = useState(initialTrainees);
+            const [certificates, setCertificates] = useState(initialCertificates);
+            const [vlogs, setVlogs] = useState(initialVerificationLogs);
+            const [alogs, setAlogs] = useState(initialAuditLogs);
+            const [admins, setAdmins] = useState([
+                { id: 1, name: "CPSTL System Administrator", username: "admin", role: "Super Admin", status: "Active" },
+                { id: 2, name: "Operations Lead", username: "ops_lead", role: "Operator", status: "Active" }
+            ]);
+
+            // Form Modals states
+            const [isNewCertModalOpen, setIsNewCertModalOpen] = useState(false);
+            const [isNewTraineeModalOpen, setIsNewTraineeModalOpen] = useState(false);
+            const [isSuccessNotification, setIsSuccessNotification] = useState("");
+
+            // Temp Modal Form States
+            const [newTraineeForm, setNewTraineeForm] = useState({ name: "", nic: "", company: "", phone: "", status: "Active" });
+            const [newCertForm, setNewCertForm] = useState({ certNo: "", trainee: "", program: "Bowser Crew Fire & Safety Training", issueDate: "", expiryDate: "", status: "Valid" });
+
+            // Handle Verification search
+            const handleVerifySearch = (e) => {
+                e.preventDefault();
+                const cleanInput = certNumberInput.trim().toUpperCase();
+                
+                // Match certificate
+                const match = certificates.find(c => c.certNo.toUpperCase() === cleanInput);
+                
+                if (match) {
+                    // Find trainee to show full profile details
+                    const traineeData = trainees.find(t => t.name === match.trainee);
+                    setVerificationResult({
+                        ...match,
+                        nic: traineeData ? traineeData.nic : "199XXXXXX482",
+                        company: traineeData ? traineeData.company : "CPSTL Bowser Transport",
+                        phone: traineeData ? traineeData.phone : "Unmasked",
+                        found: true
+                    });
+                    
+                    // Add to verification logs
+                    const newLog = {
+                        id: vlogs.length + 1,
+                        ipAddress: "127.0.0.1",
+                        certNo: match.certNo,
+                        status: match.status,
+                        date: new Date().toISOString().replace('T', ' ').slice(0, 16)
+                    };
+                    setVlogs([newLog, ...vlogs]);
+                } else {
+                    setVerificationResult({
+                        certNo: cleanInput,
+                        found: false
+                    });
+                    // Add invalid lookup to logs
+                    const newLog = {
+                        id: vlogs.length + 1,
+                        ipAddress: "127.0.0.1",
+                        certNo: cleanInput,
+                        status: "Invalid",
+                        date: new Date().toISOString().replace('T', ' ').slice(0, 16)
+                    };
+                    setVlogs([newLog, ...vlogs]);
+                }
+            };
+
+            const triggerDemoSearch = (certNo) => {
+                setCertNumberInput(certNo);
+                const match = certificates.find(c => c.certNo === certNo);
+                const traineeData = trainees.find(t => t.name === match.trainee);
+                setVerificationResult({
+                    ...match,
+                    nic: traineeData ? traineeData.nic : "199XXXXXX482",
+                    company: traineeData ? traineeData.company : "CPSTL Bowser Transport",
+                    phone: traineeData ? traineeData.phone : "Unmasked",
+                    found: true
+                });
+            };
+
+            // Register trainee action
+            const handleAddTraineeSubmit = (e) => {
+                e.preventDefault();
+                const newId = trainees.length + 1;
+                const trainee = { ...newTraineeForm, id: newId };
+                setTrainees([...trainees, trainee]);
+                
+                // Add Audit Log
+                const newLog = {
+                    id: alogs.length + 1,
+                    user: "admin",
+                    action: "Add Trainee",
+                    details: `Registered new trainee: ${trainee.name} (NIC: ${trainee.nic})`,
+                    timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16)
+                };
+                setAlogs([newLog, ...alogs]);
+
+                setIsNewTraineeModalOpen(false);
+                setNewTraineeForm({ name: "", nic: "", company: "", phone: "", status: "Active" });
+                triggerNotification("Trainee successfully registered!");
+            };
+
+            // Issue certificate action
+            const handleAddCertSubmit = (e) => {
+                e.preventDefault();
+                const newId = certificates.length + 1;
+                const cert = { ...newCertForm, id: newId };
+                setCertificates([...certificates, cert]);
+
+                // Add Audit Log
+                const newLog = {
+                    id: alogs.length + 1,
+                    user: "admin",
+                    action: "Issue Cert",
+                    details: `Issued new certificate ${cert.certNo} to ${cert.trainee}`,
+                    timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16)
+                };
+                setAlogs([newLog, ...alogs]);
+
+                setIsNewCertModalOpen(false);
+                setNewCertForm({ certNo: "", trainee: "", program: "Bowser Crew Fire & Safety Training", issueDate: "", expiryDate: "", status: "Valid" });
+                triggerNotification("Certificate successfully issued!");
+            };
+
+            const triggerNotification = (msg) => {
+                setIsSuccessNotification(msg);
+                setTimeout(() => {
+                    setIsSuccessNotification("");
+                }, 4000);
+            };
+
+            const exportCsvDemo = () => {
+                triggerNotification("CSV Report stream exported successfully!");
+            };
+
+            // Compute statistics
+            const totalCertificates = certificates.length;
+            const validCertificates = certificates.filter(c => c.status === "Valid").length;
+            const expiredCertificates = certificates.filter(c => c.status === "Expired").length;
+            const revokedCertificates = certificates.filter(c => c.status === "Revoked").length;
+            const totalLookups = vlogs.length;
+
+            return (
+                <div className="flex flex-col min-h-screen">
+                    {/* View Switcher Bar (Persistent top bar for reviewers to toggle between screens) */}
+                    <div className="bg-charcoal-900 text-white px-4 py-2 flex flex-wrap justify-between items-center text-xs sticky top-0 z-50 shadow-md border-b border-primary-800">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold text-primary-400">RED & WHITE THEME PREVIEW:</span>
+                            <span className="text-gray-400 font-light">Choose which layout to test/demonstrate below</span>
+                        </div>
+                        <div className="flex gap-2 my-1 md:my-0">
+                            <button 
+                                onClick={() => { setCurrentView("public"); setVerificationResult(null); }} 
+                                className={`px-3 py-1 rounded transition-colors duration-200 ${currentView === 'public' ? 'bg-primary-600 font-bold text-white' : 'bg-charcoal-800 text-gray-300 hover:text-white hover:bg-charcoal-700'}`}
+                            >
+                                🔍 Screen 2: Public Registry Portal
+                            </button>
+                            <button 
+                                onClick={() => { setCurrentView("login"); }} 
+                                className={`px-3 py-1 rounded transition-colors duration-200 ${currentView === 'login' ? 'bg-primary-600 font-bold text-white' : 'bg-charcoal-800 text-gray-300 hover:text-white hover:bg-charcoal-700'}`}
+                            >
+                                🔒 Screen 1: Admin Login
+                            </button>
+                            <button 
+                                onClick={() => { setCurrentView("dashboard"); }} 
+                                className={`px-3 py-1 rounded transition-colors duration-200 ${currentView === 'dashboard' ? 'bg-primary-600 font-bold text-white' : 'bg-charcoal-800 text-gray-300 hover:text-white hover:bg-charcoal-700'}`}
+                            >
+                                📊 Screen 3: System Admin Control Center
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Success Toast Notification */}
+                    {isSuccessNotification && (
+                        <div className="fixed top-12 right-6 z-50 bg-emerald-600 text-white px-6 py-3 rounded-lg shadow-xl flex items-center gap-3 animate-bounce">
+                            <CheckCircleIcon className="w-6 h-6" />
+                            <span className="font-medium">{isSuccessNotification}</span>
+                        </div>
+                    )}
+
+                    {/* RENDER VIEW ACCORDING TO STATE */}
+                    <div className="flex-1 flex flex-col">
+                        {currentView === "login" && (
+                            /* SCREEN 1: ADMINISTRATOR LOGIN PAGE */
+                            <div className="flex-1 flex items-center justify-center py-20 px-4 relative overflow-hidden bg-slate-50">
+                                {/* Simulated petroleum fluid wavy vector lines in background */}
+                                <div className="absolute inset-0 opacity-5 pointer-events-none">
+                                    <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                        <defs>
+                                            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                                                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#000" strokeWidth="1" />
+                                            </pattern>
+                                        </defs>
+                                        <rect width="100%" height="100%" fill="url(#grid)" />
+                                        <path d="M0,100 C150,150 350,50 500,150 C650,250 850,100 1000,120 L1000,600 L0,600 Z" fill="none" stroke="#000" strokeWidth="2"/>
+                                        <path d="M0,200 C300,100 500,300 700,200 C900,100 1100,250 1200,150" fill="none" stroke="#000" strokeWidth="1.5"/>
+                                    </svg>
+                                </div>
+
+                                <div className="relative z-10 w-full max-w-md">
+                                    {/* Brand identity card */}
+                                    <div className="bg-white rounded-2xl shadow-2xl border-t-4 border-primary-600 overflow-hidden p-8 hover:scale-[1.005] transition-transform duration-300">
+                                        <div className="text-center mb-8">
+                                            {/* CPSTL Shield logo */}
+                                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-50 text-primary-600 mb-3">
+                                                <ShieldCheckIcon className="w-10 h-10" />
+                                            </div>
+                                            <h1 className="text-3xl font-extrabold text-primary-700 tracking-tight">CPSTL</h1>
+                                            <p className="text-xs font-bold tracking-widest text-charcoal-700 uppercase mt-0.5">Certificate Verification</p>
+                                            <h2 className="text-xl font-bold text-gray-900 mt-6">Administrator Login</h2>
+                                            <p className="text-sm text-gray-500 mt-1">Access control panel credentials</p>
+                                        </div>
+
+                                        <form onSubmit={(e) => { e.preventDefault(); setCurrentView("dashboard"); }} className="space-y-5">
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-2">Username</label>
+                                                <div className="relative">
+                                                    <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                                        <UserIcon className="w-5 h-5" />
+                                                    </span>
+                                                    <input 
+                                                        type="text" 
+                                                        required 
+                                                        placeholder="Enter admin username"
+                                                        defaultValue="admin"
+                                                        className="w-full pl-11 pr-4 py-3 rounded-lg border border-gray-300 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-primary-600 focus:ring-1 focus:ring-primary-600 transition-colors"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                                                <div className="relative">
+                                                    <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                                        <LockIcon className="w-5 h-5" />
+                                                    </span>
+                                                    <input 
+                                                        type="password" 
+                                                        required 
+                                                        placeholder="Enter password"
+                                                        defaultValue="••••••••"
+                                                        className="w-full pl-11 pr-4 py-3 rounded-lg border border-gray-300 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-primary-600 focus:ring-1 focus:ring-primary-600 transition-colors"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <button 
+                                                type="submit" 
+                                                className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
+                                            >
+                                                <span>Sign In</span>
+                                                <LogOutIcon className="w-5 h-5 rotate-180" />
+                                            </button>
+                                        </form>
+
+                                        <div className="mt-8 pt-6 border-t border-gray-100 text-center">
+                                            <button 
+                                                onClick={() => { setCurrentView("public"); setVerificationResult(null); }}
+                                                className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-primary-600 transition-colors"
+                                            >
+                                                <ArrowLeftIcon className="w-4 h-4" />
+                                                <span>Back to Public Verification Portal</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="text-center mt-6 text-xs text-gray-400">
+                                        &copy; {new Date().getFullYear()} Ceylon Petroleum Storage Terminals Limited.
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {currentView === "public" && (
+                            /* SCREEN 2: PUBLIC TRAINING CERTIFICATE REGISTRY PORTAL */
+                            <div className="flex-1 flex flex-col bg-slate-50">
+                                {/* Header navbar */}
+                                <nav className="bg-white border-b border-gray-100 px-6 py-4 flex justify-between items-center">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="bg-primary-600 text-white p-1.5 rounded-lg">
+                                            <ShieldCheckIcon className="w-6 h-6" />
+                                        </div>
+                                        <div>
+                                            <span className="font-extrabold text-lg tracking-tight text-primary-700">CPSTL</span>
+                                            <span className="text-xs text-gray-500 tracking-wider font-bold block -mt-1 uppercase">Verification Hub</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <button 
+                                            onClick={() => setCurrentView("login")} 
+                                            className="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 active:bg-gray-100 hover:border-primary-600 transition-colors"
+                                        >
+                                            <LockIcon className="w-4 h-4 text-gray-400" />
+                                            <span>Admin Login</span>
+                                        </button>
+                                    </div>
+                                </nav>
+
+                                {/* Hero Gradient Block (Red Palette instead of Dark Blue) */}
+                                <div className="bg-gradient-to-r from-primary-800 to-primary-950 px-8 py-16 text-center relative overflow-hidden">
+                                    {/* Abstract Wave lines inside Hero */}
+                                    <div className="absolute inset-0 opacity-10 pointer-events-none">
+                                        <svg className="w-full h-full" fill="none" viewBox="0 0 1440 320" xmlns="http://www.w3.org/2000/svg">
+                                            <path fill="#ffffff" d="M0,224L48,218.7C96,213,192,203,288,181.3C384,160,480,128,576,133.3C672,139,768,181,864,186.7C960,192,1056,160,1152,144C1248,128,1344,128,1392,128L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+                                        </svg>
+                                    </div>
+
+                                    <div className="max-w-3xl mx-auto relative z-10">
+                                        <span className="bg-primary-900/50 text-primary-200 text-xs font-bold tracking-widest px-3 py-1 rounded-full uppercase border border-primary-700/50">
+                                            Official Bowser Crew Registry
+                                        </span>
+                                        <h1 className="text-4xl md:text-5xl font-extrabold text-white mt-4 tracking-tight leading-tight">
+                                            Training Certificate Registry
+                                        </h1>
+                                        <p className="text-base md:text-lg text-primary-100/90 font-light mt-3 leading-relaxed">
+                                            Instantly verify the authenticity of Fire and Safety Training Program certificates issued by Ceylon Petroleum Storage Terminals Limited (CPSTL).
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Floating Box overlapping Hero bottom */}
+                                <div className="max-w-2xl mx-auto w-full px-4 -mt-10 relative z-20">
+                                    <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+                                        <h2 className="text-lg font-bold text-gray-900 text-center mb-4">Enter Certificate Number</h2>
+                                        
+                                        <form onSubmit={handleVerifySearch} className="space-y-4">
+                                            <div className="relative">
+                                                <input 
+                                                    type="text" 
+                                                    required
+                                                    value={certNumberInput}
+                                                    onChange={(e) => setCertNumberInput(e.target.value)}
+                                                    placeholder="Format: CPSTL-YYYY-XXXX"
+                                                    className="w-full text-center text-xl font-bold uppercase tracking-wider py-4 px-4 rounded-xl border-2 border-gray-200 text-gray-800 focus:outline-none focus:border-primary-600 focus:ring-1 focus:ring-primary-600 transition-all placeholder:text-gray-300"
+                                                />
+                                            </div>
+                                            <div className="text-center text-xs text-gray-400">
+                                                Example: <strong className="text-gray-600 font-semibold">CPSTL-2026-0001</strong> (Case-sensitive)
+                                            </div>
+
+                                            <div className="flex gap-2">
+                                                <button 
+                                                    type="submit" 
+                                                    className="flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-primary-600/10 hover:shadow-primary-600/25 flex items-center justify-center gap-2 hover:scale-[1.005] active:scale-[0.995] transition-all"
+                                                >
+                                                    <ShieldCheckIcon className="w-5 h-5" />
+                                                    <span>Verify Certificate Credentials</span>
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        {/* Quick demo presets to test screen state easily */}
+                                        <div className="mt-6 pt-4 border-t border-gray-100">
+                                            <p className="text-xs text-center text-gray-400 font-semibold mb-3">CLICK MOCK SAMPLES TO TEST VALIDATION UI STATES:</p>
+                                            <div className="flex justify-center gap-2 flex-wrap">
+                                                <button 
+                                                    onClick={() => triggerDemoSearch("CPSTL-2026-0001")}
+                                                    className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-all"
+                                                >
+                                                    🟢 State 1: Valid
+                                                </button>
+                                                <button 
+                                                    onClick={() => triggerDemoSearch("CPSTL-2026-0003")}
+                                                    className="px-3 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-bold transition-all"
+                                                >
+                                                    🟡 State 2: Expired
+                                                </button>
+                                                <button 
+                                                    onClick={() => triggerDemoSearch("CPSTL-2026-0004")}
+                                                    className="px-3 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold transition-all"
+                                                >
+                                                    🔴 State 3: Revoked
+                                                </button>
+                                                <button 
+                                                    onClick={() => triggerDemoSearch("CPSTL-2026-9999")}
+                                                    className="px-3 py-1 bg-gray-50 hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold transition-all"
+                                                >
+                                                    ⚠️ State 4: Invalid/Not Found
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Results display */}
+                                {verificationResult && (
+                                    <div className="max-w-2xl mx-auto w-full px-4 mt-6 mb-16 animate-fadeIn">
+                                        {verificationResult.found ? (
+                                            /* FOUND STATES */
+                                            <div className={`rounded-2xl p-6 shadow-xl border-t-8 bg-white transition-all ${
+                                                verificationResult.status === "Valid" ? "border-emerald-500 shadow-emerald-500/5" :
+                                                verificationResult.status === "Expired" ? "border-amber-500 shadow-amber-500/5" :
+                                                "border-rose-600 shadow-rose-600/5"
+                                            }`}>
+                                                
+                                                {/* Header Status Flag */}
+                                                <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-6">
+                                                    <div>
+                                                        <span className="text-xs text-gray-400 uppercase tracking-widest font-bold">Verification Registry Status</span>
+                                                        <h3 className="text-lg font-bold text-gray-800 mt-0.5">{verificationResult.certNo}</h3>
+                                                    </div>
+                                                    <div className={`px-4 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-extrabold uppercase ${
+                                                        verificationResult.status === "Valid" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                                                        verificationResult.status === "Expired" ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                                                        "bg-rose-50 text-rose-700 border border-rose-200"
+                                                    }`}>
+                                                        {verificationResult.status === "Valid" && <CheckCircleIcon className="w-4 h-4" />}
+                                                        {verificationResult.status === "Expired" && <ExclamationTriangleIcon className="w-4 h-4" />}
+                                                        {verificationResult.status === "Revoked" && <ExclamationTriangleIcon className="w-4 h-4" />}
+                                                        <span>{verificationResult.status}</span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Details Table Card Grid */}
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Trainee Name</span>
+                                                        <span className="text-base font-semibold text-gray-800 block mt-0.5">{verificationResult.trainee}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">NIC / Passport (Masked)</span>
+                                                        <span className="text-base font-semibold text-gray-800 block mt-0.5">
+                                                            {/* Privacy Masking implementation */}
+                                                            {verificationResult.nic.slice(0, 4) + "XXXXXX" + verificationResult.nic.slice(-2)}
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Program / Course</span>
+                                                        <span className="text-sm font-semibold text-gray-800 block mt-0.5">{verificationResult.program}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Company / Operator</span>
+                                                        <span className="text-sm font-semibold text-gray-800 block mt-0.5">{verificationResult.company}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Issue Date</span>
+                                                        <span className="text-sm font-semibold text-gray-800 block mt-0.5">{verificationResult.issueDate}</span>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Expiry Date</span>
+                                                        <span className="text-sm font-semibold text-gray-800 block mt-0.5">{verificationResult.expiryDate}</span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Bottom warning panel for expired / revoked */}
+                                                {verificationResult.status !== "Valid" && (
+                                                    <div className={`mt-6 p-4 rounded-lg flex gap-3 text-sm ${
+                                                        verificationResult.status === "Expired" ? "bg-amber-50 text-amber-800 border border-amber-100" :
+                                                        "bg-rose-50 text-rose-850 border border-rose-100"
+                                                    }`}>
+                                                        <ExclamationTriangleIcon className="w-5 h-5 flex-shrink-0" />
+                                                        <div>
+                                                            <strong className="font-semibold block">Important Warning</strong>
+                                                            <span className="text-xs">
+                                                                {verificationResult.status === "Expired" 
+                                                                    ? "This certificate has expired. The training credentials are no longer valid. The Bowser Crew member requires refresh training."
+                                                                    : "This certificate has been officially revoked by CPSTL Training division. Please contact the administrative department for inquiries."}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Action Bar (Print button) */}
+                                                <div className="mt-8 pt-5 border-t border-gray-100 flex justify-end">
+                                                    <button 
+                                                        onClick={() => window.print()}
+                                                        className="px-4 py-2 border border-gray-300 hover:border-primary-600 rounded-lg text-sm font-semibold text-gray-700 hover:text-primary-600 hover:bg-primary-50/20 transition-all flex items-center gap-1.5"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                                        </svg>
+                                                        <span>Print Verification Certificate</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            /* NOT FOUND STATE */
+                                            <div className="bg-white rounded-2xl p-8 shadow-xl border-t-8 border-rose-600 border border-gray-100 text-center">
+                                                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-rose-50 text-rose-600 mb-4">
+                                                    <ExclamationTriangleIcon className="w-6 h-6" />
+                                                </div>
+                                                <h3 className="text-xl font-bold text-gray-900">Certificate Not Found</h3>
+                                                <p className="text-sm text-gray-500 max-w-md mx-auto mt-2 leading-relaxed">
+                                                    The certificate number <strong className="text-gray-900 font-semibold">{verificationResult.certNo}</strong> does not exist in the CPSTL verification database. Please check the typing and try again.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* Features Panel */}
+                                <div className="max-w-4xl mx-auto w-full grid grid-cols-1 md:grid-cols-3 gap-6 px-4 mt-8 mb-16">
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center text-center">
+                                        <div className="w-12 h-12 bg-primary-50 text-primary-600 rounded-lg flex items-center justify-center mb-3">
+                                            <ShieldIcon className="w-6 h-6" />
+                                        </div>
+                                        <h4 className="font-bold text-gray-900">Verified System</h4>
+                                        <p className="text-xs text-gray-500 mt-1">Direct verification from Ceylon Petroleum Storage Terminals Limited security registry database.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center text-center">
+                                        <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center mb-3">
+                                            <CheckCircleIcon className="w-6 h-6" />
+                                        </div>
+                                        <h4 className="font-bold text-gray-900">Instant Lookup</h4>
+                                        <p className="text-xs text-gray-500 mt-1">Real-time database validation ensures instant check of Bowser Crew credentials at depots.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center text-center">
+                                        <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center mb-3">
+                                            <CalendarIcon className="w-6 h-6" />
+                                        </div>
+                                        <h4 className="font-bold text-gray-900">Expiration Tracked</h4>
+                                        <p className="text-xs text-gray-500 mt-1">Active status checking indicates automatically whether certification dates are elapsed.</p>
+                                    </div>
+                                </div>
+
+                                <footer className="bg-white border-t border-gray-100 py-6 text-center text-xs text-gray-400 mt-auto">
+                                    &copy; {new Date().getFullYear()} Ceylon Petroleum Storage Terminals Limited (CPSTL). All rights reserved.
+                                </footer>
+                            </div>
+                        )}
+
+                        {currentView === "dashboard" && (
+                            /* SCREEN 3: SYSTEM ADMINISTRATOR CONTROL CENTER (MAIN DASHBOARD) */
+                            <div className="flex-1 flex flex-col md:flex-row bg-[#F9FAFB]">
+                                
+                                {/* 2. Modernized White Sidebar */}
+                                <aside className="w-full md:w-64 bg-white border-r border-gray-200 flex flex-col flex-shrink-0">
+                                    <div className="p-6 border-b border-gray-100 flex items-center gap-2">
+                                        <div className="bg-primary-600 text-white p-1 rounded-lg">
+                                            <ShieldCheckIcon className="w-5 h-5" />
+                                        </div>
+                                        <span className="text-xl font-bold tracking-tight text-primary-700">CPSTL <span className="text-gray-800 font-extrabold">Certs</span></span>
+                                    </div>
+
+                                    {/* Sidebar navigation */}
+                                    <nav className="flex-1 px-4 py-6 space-y-1">
+                                        {[
+                                            { id: "dashboard", label: "Dashboard", icon: ChartPieIcon },
+                                            { id: "trainees", label: "Trainees", icon: UsersIcon },
+                                            { id: "certificates", label: "Certificates", icon: DocumentDuplicateIcon },
+                                            { id: "vlogs", label: "Verification Logs", icon: ListBulletIcon },
+                                            { id: "alogs", label: "Audit Logs", icon: TableIcon },
+                                            { id: "admins", label: "Manage Admins", icon: UserIcon }
+                                        ].map(item => {
+                                            const IconComponent = item.icon;
+                                            const isActive = dashboardTab === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    onClick={() => setDashboardTab(item.id)}
+                                                    className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-lg transition-all ${
+                                                        isActive 
+                                                        ? 'bg-primary-50 text-primary-600 border-l-4 border-primary-600 rounded-l-none'
+                                                        : 'text-gray-600 hover:text-primary-600 hover:bg-primary-50/30'
+                                                    }`}
+                                                >
+                                                    <IconComponent className={`w-5 h-5 ${isActive ? 'text-primary-600' : 'text-gray-400'}`} />
+                                                    <span>{item.label}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </nav>
+
+                                    {/* Bottom Sidebar Footer */}
+                                    <div className="p-4 border-t border-gray-100 bg-gray-50/50">
+                                        <div className="bg-white p-3 rounded-lg border border-gray-200/60 shadow-xs mb-3">
+                                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Logged In As</p>
+                                            <p className="text-xs font-bold text-gray-800 mt-0.5 truncate">System Admin</p>
+                                            <span className="inline-block bg-primary-100 text-primary-700 text-[9px] font-extrabold px-2 py-0.5 rounded-full mt-1.5">
+                                                ★ Super Admin
+                                            </span>
+                                        </div>
+                                        <button 
+                                            onClick={() => setCurrentView("public")} 
+                                            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 border border-transparent text-xs font-bold text-primary-600 hover:text-white bg-transparent hover:bg-primary-600 border-primary-100 hover:border-transparent rounded-lg transition-all"
+                                        >
+                                            <LogOutIcon className="w-4 h-4" />
+                                            <span>Sign Out Session</span>
+                                        </button>
+                                    </div>
+                                </aside>
+
+                                {/* 3. Main Content Canvas */}
+                                <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+                                    {/* Content Header banner */}
+                                    <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-gray-200/80 mb-6 gap-4">
+                                        <div>
+                                            <h1 className="text-2xl font-bold text-gray-900 leading-tight">
+                                                Welcome back, CPSTL System Administrator!
+                                            </h1>
+                                            <p className="text-sm text-gray-500 mt-1 font-medium">
+                                                CPSTL Training Certificate Verification System Control Center
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs font-semibold text-gray-400 bg-white border border-gray-200 rounded-lg px-3 py-1.5 shadow-xs">
+                                                📅 Current System Date: 2026-06-15
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* RENDER DASHBOARD TAB CONTENT */}
+                                    {dashboardTab === "dashboard" && (
+                                        <div className="space-y-8 animate-fadeIn">
+                                            
+                                            {/* 4. Upgraded Metrics Grid */}
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                                {/* Card 1: Total Certificates */}
+                                                <div className="bg-white border border-gray-200/60 shadow-sm rounded-xl p-6 flex justify-between items-center hover:scale-[1.01] transition-transform duration-200">
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Certificates</span>
+                                                        <h4 className="text-3xl font-extrabold text-gray-900 mt-1">{totalCertificates}</h4>
+                                                    </div>
+                                                    <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
+                                                        <FileTextIcon className="w-6 h-6" />
+                                                    </div>
+                                                </div>
+
+                                                {/* Card 2: Valid Certificates */}
+                                                <div className="bg-white border border-gray-200/60 shadow-sm rounded-xl p-6 flex justify-between items-center hover:scale-[1.01] transition-transform duration-200">
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Valid Registry</span>
+                                                        <h4 className="text-3xl font-extrabold text-emerald-600 mt-1">{validCertificates}</h4>
+                                                    </div>
+                                                    <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                                        <CheckCircleIcon className="w-6 h-6" />
+                                                    </div>
+                                                </div>
+
+                                                {/* Card 3: Expired / Revoked */}
+                                                <div className="bg-white border border-gray-200/60 shadow-sm rounded-xl p-6 flex justify-between items-center hover:scale-[1.01] transition-transform duration-200">
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Expired / Revoked</span>
+                                                        <h4 className="text-3xl font-extrabold text-amber-600 mt-1">{expiredCertificates + revokedCertificates}</h4>
+                                                        <span className="text-[10px] font-semibold text-gray-500 block mt-0.5">Exp: {expiredCertificates} | Rev: {revokedCertificates}</span>
+                                                    </div>
+                                                    <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                                        <ExclamationTriangleIcon className="w-6 h-6" />
+                                                    </div>
+                                                </div>
+
+                                                {/* Card 4: Total Lookups */}
+                                                <div className="bg-white border border-gray-200/60 shadow-sm rounded-xl p-6 flex justify-between items-center hover:scale-[1.01] transition-transform duration-200">
+                                                    <div>
+                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Audit Lookups</span>
+                                                        <h4 className="text-3xl font-extrabold text-primary-700 mt-1">{totalLookups}</h4>
+                                                    </div>
+                                                    <div className="w-12 h-12 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
+                                                        <EyeIcon className="w-6 h-6" />
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* 5. Analytics and Action Split Section */}
+                                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                                
+                                                {/* Left Column: Quick Tasks Layout */}
+                                                <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm flex flex-col justify-between">
+                                                    <div>
+                                                        <h3 className="text-base font-bold text-gray-900 mb-2">Registry Quick Actions</h3>
+                                                        <p className="text-xs text-gray-400 mb-6">Initiate administrative tasks directly</p>
+                                                        
+                                                        <div className="space-y-3">
+                                                            <button 
+                                                                onClick={() => setIsNewCertModalOpen(true)}
+                                                                className="w-full flex items-center gap-2.5 px-4 py-3 border border-primary-600 hover:bg-primary-600 hover:text-white rounded-lg text-sm font-semibold text-primary-600 transition-all shadow-xs"
+                                                            >
+                                                                <PlusIcon className="w-5 h-5" />
+                                                                <span>➕ Issue New Certificate</span>
+                                                            </button>
+                                                            <button 
+                                                                onClick={() => setIsNewTraineeModalOpen(true)}
+                                                                className="w-full flex items-center gap-2.5 px-4 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-semibold transition-all shadow-md shadow-primary-600/10"
+                                                            >
+                                                                <UserIcon className="w-5 h-5" />
+                                                                <span>👤 Register New Trainee</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-8 pt-6 border-t border-gray-100">
+                                                        <button 
+                                                            onClick={exportCsvDemo}
+                                                            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition-all"
+                                                        >
+                                                            <TableIcon className="w-5 h-5 text-slate-500" />
+                                                            <span>📄 Export Excel (CSV) Report</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* Middle Column: Certificate Distribution Mockup Pie/Donut Chart */}
+                                                <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm text-center flex flex-col justify-between">
+                                                    <div>
+                                                        <h3 className="text-base font-bold text-gray-900 mb-1">Certificate Distribution</h3>
+                                                        <p className="text-xs text-gray-400 mb-6">Overview of certificate registry states</p>
+                                                    </div>
+
+                                                    {/* Pure CSS/SVG Mockup Donut Chart */}
+                                                    <div className="flex justify-center my-2">
+                                                        <div className="relative w-40 h-40 flex items-center justify-center">
+                                                            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                                                {/* Grid tracks */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#f1f5f9" strokeWidth="3.5" />
+                                                                
+                                                                {/* Segment 1: Valid (50% - Emerald) */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#10b981" strokeWidth="3.5" strokeDasharray="50 100" strokeDashoffset="0" />
+                                                                
+                                                                {/* Segment 2: Expired (25% - Amber) */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#f59e0b" strokeWidth="3.5" strokeDasharray="25 100" strokeDashoffset="-50" />
+                                                                
+                                                                {/* Segment 3: Revoked (25% - Premium Red) */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#dc2626" strokeWidth="3.5" strokeDasharray="25 100" strokeDashoffset="-75" />
+                                                            </svg>
+                                                            <div className="absolute flex flex-col items-center">
+                                                                <span className="text-2xl font-black text-gray-800">{totalCertificates}</span>
+                                                                <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Total</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Legend custom indicators */}
+                                                    <div className="grid grid-cols-3 gap-2 mt-6 pt-4 border-t border-gray-50 text-xs">
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mb-1"></span>
+                                                            <span className="text-gray-500 text-[10px] font-medium">Valid ({validCertificates})</span>
+                                                        </div>
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mb-1"></span>
+                                                            <span className="text-gray-500 text-[10px] font-medium">Expired ({expiredCertificates})</span>
+                                                        </div>
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-primary-600 mb-1"></span>
+                                                            <span className="text-gray-500 text-[10px] font-medium">Revoked ({revokedCertificates})</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Right Column: Verification Audit Mockup Pie/Donut Chart */}
+                                                <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm text-center flex flex-col justify-between">
+                                                    <div>
+                                                        <h3 className="text-base font-bold text-gray-900 mb-1">Verification Audits</h3>
+                                                        <p className="text-xs text-gray-400 mb-6">Lookup request resolution logs</p>
+                                                    </div>
+
+                                                    {/* Pure CSS/SVG Mockup Donut Chart */}
+                                                    <div className="flex justify-center my-2">
+                                                        <div className="relative w-40 h-40 flex items-center justify-center">
+                                                            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#f1f5f9" strokeWidth="3.5" />
+                                                                {/* Valid lookups (roughly 60%) */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#3b82f6" strokeWidth="3.5" strokeDasharray="60 100" strokeDashoffset="0" />
+                                                                {/* Expired lookups (roughly 20%) */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#f59e0b" strokeWidth="3.5" strokeDasharray="20 100" strokeDashoffset="-60" />
+                                                                {/* Invalid lookups (roughly 20%) */}
+                                                                <circle cx="18" cy="18" r="15.91" fill="none" stroke="#ef4444" strokeWidth="3.5" strokeDasharray="20 100" strokeDashoffset="-80" />
+                                                            </svg>
+                                                            <div className="absolute flex flex-col items-center">
+                                                                <span className="text-2xl font-black text-gray-800">{totalLookups}</span>
+                                                                <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Lookups</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Legend indicators */}
+                                                    <div className="grid grid-cols-3 gap-2 mt-6 pt-4 border-t border-gray-50 text-xs">
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mb-1"></span>
+                                                            <span className="text-gray-500 text-[10px] font-medium">Valid OK</span>
+                                                        </div>
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mb-1"></span>
+                                                            <span className="text-gray-500 text-[10px] font-medium">Expired</span>
+                                                        </div>
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mb-1"></span>
+                                                            <span className="text-gray-500 text-[10px] font-medium">Invalid</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* OTHER DASHBOARD TABS */}
+                                    {dashboardTab === "trainees" && (
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm animate-fadeIn">
+                                            <div className="flex justify-between items-center mb-6">
+                                                <div>
+                                                    <h3 className="text-lg font-bold text-gray-900">Trainees Directory</h3>
+                                                    <p className="text-xs text-gray-400">Total Course Participants registered</p>
+                                                </div>
+                                                <button 
+                                                    onClick={() => setIsNewTraineeModalOpen(true)}
+                                                    className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+                                                >
+                                                    <PlusIcon className="w-4 h-4" />
+                                                    <span>Register Trainee</span>
+                                                </button>
+                                            </div>
+
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse text-sm">
+                                                    <thead>
+                                                        <tr className="bg-gray-50 border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase">
+                                                            <th className="p-4">Name</th>
+                                                            <th className="p-4">NIC Number</th>
+                                                            <th className="p-4">Company</th>
+                                                            <th className="p-4">Contact</th>
+                                                            <th className="p-4">Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-100">
+                                                        {trainees.map(t => (
+                                                            <tr key={t.id} className="hover:bg-slate-50/55 transition-colors">
+                                                                <td className="p-4 font-bold text-gray-800">{t.name}</td>
+                                                                <td className="p-4 font-mono text-gray-600">{t.nic}</td>
+                                                                <td className="p-4 text-gray-650">{t.company}</td>
+                                                                <td className="p-4 text-gray-500">{t.phone}</td>
+                                                                <td className="p-4">
+                                                                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${t.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500'}`}>
+                                                                        {t.status}
+                                                                    </span>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {dashboardTab === "certificates" && (
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm animate-fadeIn">
+                                            <div className="flex justify-between items-center mb-6">
+                                                <div>
+                                                    <h3 className="text-lg font-bold text-gray-900">Certificate Registry</h3>
+                                                    <p className="text-xs text-gray-400">Total course training credentials issued</p>
+                                                </div>
+                                                <button 
+                                                    onClick={() => setIsNewCertModalOpen(true)}
+                                                    className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+                                                >
+                                                    <PlusIcon className="w-4 h-4" />
+                                                    <span>Issue Certificate</span>
+                                                </button>
+                                            </div>
+
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse text-sm">
+                                                    <thead>
+                                                        <tr className="bg-gray-50 border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase">
+                                                            <th className="p-4">Cert Number</th>
+                                                            <th className="p-4">Trainee</th>
+                                                            <th className="p-4">Training Program</th>
+                                                            <th className="p-4">Issue Date</th>
+                                                            <th className="p-4">Expiry Date</th>
+                                                            <th className="p-4 text-center">Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-100">
+                                                        {certificates.map(c => (
+                                                            <tr key={c.id} className="hover:bg-slate-50/55 transition-colors">
+                                                                <td className="p-4 font-bold text-primary-700 font-mono">{c.certNo}</td>
+                                                                <td className="p-4 text-gray-800 font-semibold">{c.trainee}</td>
+                                                                <td className="p-4 text-gray-500 text-xs">{c.program}</td>
+                                                                <td className="p-4 text-gray-600">{c.issueDate}</td>
+                                                                <td className="p-4 text-gray-600">{c.expiryDate}</td>
+                                                                <td className="p-4 text-center">
+                                                                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                                                        c.status === 'Valid' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                                                                        c.status === 'Expired' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                                                                        'bg-rose-50 text-rose-700 border border-rose-200'
+                                                                    }`}>
+                                                                        {c.status}
+                                                                    </span>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {dashboardTab === "vlogs" && (
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm animate-fadeIn">
+                                            <div className="mb-6">
+                                                <h3 className="text-lg font-bold text-gray-900">Verification Access Audit Logs</h3>
+                                                <p className="text-xs text-gray-400">Real-time recording of public lookups conducted</p>
+                                            </div>
+
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse text-sm">
+                                                    <thead>
+                                                        <tr className="bg-gray-50 border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase">
+                                                            <th className="p-4">IP Address</th>
+                                                            <th className="p-4">Searched Cert</th>
+                                                            <th className="p-4">Result State</th>
+                                                            <th className="p-4">Timestamp</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-100">
+                                                        {vlogs.map(l => (
+                                                            <tr key={l.id} className="hover:bg-slate-50/55 transition-colors">
+                                                                <td className="p-4 font-mono text-gray-600">{l.ipAddress}</td>
+                                                                <td className="p-4 font-bold text-gray-700">{l.certNo}</td>
+                                                                <td className="p-4">
+                                                                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
+                                                                        l.status === 'Valid' ? 'bg-emerald-50 text-emerald-700' :
+                                                                        l.status === 'Expired' ? 'bg-amber-50 text-amber-700' :
+                                                                        'bg-rose-50 text-rose-750'
+                                                                    }`}>
+                                                                        {l.status}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="p-4 text-xs text-gray-450">{l.date}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {dashboardTab === "alogs" && (
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm animate-fadeIn">
+                                            <div className="mb-6">
+                                                <h3 className="text-lg font-bold text-gray-900">Administrator Activity Audit Trails</h3>
+                                                <p className="text-xs text-gray-400">Strict regulatory log tracing of administrative actions</p>
+                                            </div>
+
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse text-sm">
+                                                    <thead>
+                                                        <tr className="bg-gray-50 border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase">
+                                                            <th className="p-4">User</th>
+                                                            <th className="p-4">Action Type</th>
+                                                            <th className="p-4">Activity Details</th>
+                                                            <th className="p-4">Date/Time</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-100">
+                                                        {alogs.map(a => (
+                                                            <tr key={a.id} className="hover:bg-slate-50/55 transition-colors">
+                                                                <td className="p-4 font-bold text-gray-800">{a.user}</td>
+                                                                <td className="p-4 font-semibold text-primary-700 text-xs uppercase">{a.action}</td>
+                                                                <td className="p-4 text-gray-500">{a.details}</td>
+                                                                <td className="p-4 text-xs text-gray-400">{a.timestamp}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {dashboardTab === "admins" && (
+                                        <div className="bg-white p-6 rounded-xl border border-gray-200/60 shadow-sm animate-fadeIn">
+                                            <div className="mb-6">
+                                                <h3 className="text-lg font-bold text-gray-900">Manage Admins</h3>
+                                                <p className="text-xs text-gray-400">System account roles and user permissions (Super Admin privileges required to edit)</p>
+                                            </div>
+
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left border-collapse text-sm">
+                                                    <thead>
+                                                        <tr className="bg-gray-50 border-b border-gray-100 text-gray-400 font-semibold text-xs uppercase">
+                                                            <th className="p-4">User Profile</th>
+                                                            <th className="p-4">Username</th>
+                                                            <th className="p-4">Assigned Role</th>
+                                                            <th className="p-4">Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-100">
+                                                        {admins.map(adm => (
+                                                            <tr key={adm.id} className="hover:bg-slate-50/55 transition-colors">
+                                                                <td className="p-4 font-bold text-gray-800">{adm.name}</td>
+                                                                <td className="p-4 text-gray-500 font-mono">{adm.username}</td>
+                                                                <td className="p-4">
+                                                                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold ${adm.role === 'Super Admin' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-700'}`}>
+                                                                        {adm.role}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="p-4">
+                                                                    <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                                                                    <span className="text-xs font-semibold text-gray-600">{adm.status}</span>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                </main>
+
+                            </div>
+                        )}
+                    </div>
+
+                    {/* MODAL 1: REGISTER NEW TRAINEE */}
+                    {isNewTraineeModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-900/60 backdrop-blur-xs animate-fadeIn">
+                            <div className="bg-white rounded-xl shadow-2xl border-t-4 border-primary-600 w-full max-w-md p-6 overflow-hidden">
+                                <h3 className="text-lg font-bold text-gray-900 mb-1">👤 Register New Trainee</h3>
+                                <p className="text-xs text-gray-400 mb-6">Add course participant information details</p>
+                                
+                                <form onSubmit={handleAddTraineeSubmit} className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Trainee Full Name</label>
+                                        <input 
+                                            type="text" 
+                                            required 
+                                            placeholder="e.g. A.B. de Silva"
+                                            value={newTraineeForm.name}
+                                            onChange={(e) => setNewTraineeForm({ ...newTraineeForm, name: e.target.value })}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">NIC or Passport Number</label>
+                                        <input 
+                                            type="text" 
+                                            required 
+                                            placeholder="e.g. 199328402194"
+                                            value={newTraineeForm.nic}
+                                            onChange={(e) => setNewTraineeForm({ ...newTraineeForm, nic: e.target.value })}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Company Operator</label>
+                                        <input 
+                                            type="text" 
+                                            required 
+                                            placeholder="e.g. CPSTL Bowser Division"
+                                            value={newTraineeForm.company}
+                                            onChange={(e) => setNewTraineeForm({ ...newTraineeForm, company: e.target.value })}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Contact Phone</label>
+                                        <input 
+                                            type="text" 
+                                            required 
+                                            placeholder="e.g. +94 77 123 4567"
+                                            value={newTraineeForm.phone}
+                                            onChange={(e) => setNewTraineeForm({ ...newTraineeForm, phone: e.target.value })}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div className="flex gap-2 pt-4 border-t border-gray-100">
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setIsNewTraineeModalOpen(false)}
+                                            className="flex-1 py-2.5 border border-gray-300 rounded-lg text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button 
+                                            type="submit" 
+                                            className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-bold transition-all"
+                                        >
+                                            Save Trainee Profile
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* MODAL 2: ISSUE NEW CERTIFICATE */}
+                    {isNewCertModalOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-900/60 backdrop-blur-xs animate-fadeIn">
+                            <div className="bg-white rounded-xl shadow-2xl border-t-4 border-primary-600 w-full max-w-md p-6 overflow-hidden">
+                                <h3 className="text-lg font-bold text-gray-900 mb-1">➕ Issue Course Training Certificate</h3>
+                                <p className="text-xs text-gray-400 mb-6">Create new authenticated verification registry entry</p>
+                                
+                                <form onSubmit={handleAddCertSubmit} className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Certificate Number</label>
+                                        <input 
+                                            type="text" 
+                                            required 
+                                            placeholder="Format: CPSTL-YYYY-XXXX"
+                                            value={newCertForm.certNo}
+                                            onChange={(e) => setNewCertForm({ ...newCertForm, certNo: e.target.value })}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Select Trainee Profile</label>
+                                        <select 
+                                            required
+                                            value={newCertForm.trainee}
+                                            onChange={(e) => setNewCertForm({ ...newCertForm, trainee: e.target.value })}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm bg-white"
+                                        >
+                                            <option value="">-- Choose Trainee --</option>
+                                            {trainees.map(t => (
+                                                <option key={t.id} value={t.name}>{t.name} (NIC: {t.nic})</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Course Name Program</label>
+                                        <input 
+                                            type="text" 
+                                            disabled 
+                                            value={newCertForm.program}
+                                            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-500 text-sm"
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Issue Date</label>
+                                            <input 
+                                                type="date" 
+                                                required 
+                                                value={newCertForm.issueDate}
+                                                onChange={(e) => setNewCertForm({ ...newCertForm, issueDate: e.target.value })}
+                                                className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Expiry Date</label>
+                                            <input 
+                                                type="date" 
+                                                required 
+                                                value={newCertForm.expiryDate}
+                                                onChange={(e) => setNewCertForm({ ...newCertForm, expiryDate: e.target.value })}
+                                                className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 focus:outline-none focus:border-primary-600 text-sm"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex gap-2 pt-4 border-t border-gray-100">
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setIsNewCertModalOpen(false)}
+                                            className="flex-1 py-2.5 border border-gray-300 rounded-lg text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button 
+                                            type="submit" 
+                                            className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-bold transition-all"
+                                        >
+                                            Authenticate & Save
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

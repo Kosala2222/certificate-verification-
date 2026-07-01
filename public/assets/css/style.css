@@ -1,0 +1,110 @@
+/**
+ * CPSTL Certificate Verification System
+ * Core Web Application Stylesheet
+ */
+
+:root {
+    --primary-navy: #0f2042;
+    --secondary-navy: #1e3d75;
+    --cpstl-red: #b21f24;
+    --dark-grey: #2d3748;
+    --light-bg: #f8fafc;
+    --border-color: #e2e8f0;
+}
+
+/* Base Adjustments */
+body {
+    background-color: var(--light-bg);
+    color: var(--dark-grey);
+}
+
+/* Sidebar Toggle Mechanics */
+#wrapper.toggled #sidebar-wrapper {
+    margin-left: 0;
+}
+
+#wrapper.toggled #page-content-wrapper {
+    margin-right: -260px;
+}
+
+@media (min-width: 768px) {
+    #sidebar-wrapper {
+        margin-left: 0;
+    }
+    #wrapper.toggled #sidebar-wrapper {
+        margin-left: -260px;
+    }
+}
+
+/* Glassmorphism Styles */
+.glass-panel {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 16px;
+}
+
+/* Button & Link Hover Micro-animations */
+.transition {
+    transition: all 0.2s ease-in-out;
+}
+
+.transition:hover {
+    transform: translateY(-1px);
+}
+
+/* Stamp graphics styling */
+.stamp-seal {
+    border: 3px dashed;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: inline-block;
+    letter-spacing: 1.5px;
+    font-size: 0.95rem;
+}
+
+.stamp-seal-valid {
+    border-color: #10b981;
+    color: #10b981;
+    background-color: rgba(16, 185, 129, 0.05);
+}
+
+.stamp-seal-expired {
+    border-color: #f59e0b;
+    color: #f59e0b;
+    background-color: rgba(245, 158, 11, 0.05);
+}
+
+.stamp-seal-revoked {
+    border-color: #ef4444;
+    color: #ef4444;
+    background-color: rgba(239, 68, 68, 0.05);
+}
+
+/* Nav badge color theme */
+.bg-navy-subtle {
+    background-color: rgba(30, 61, 117, 0.1) !important;
+}
+
+.text-navy {
+    color: var(--primary-navy) !important;
+}
+
+/* Custom Print Page Styles */
+@media print {
+    body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+    }
+    
+    .no-print {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
